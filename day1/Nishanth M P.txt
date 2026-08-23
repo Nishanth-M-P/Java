@@ -1,2 +1,3 @@
 My name is Nishanth M P
-Iam learning java
+I am learning java
+now iam learning git
