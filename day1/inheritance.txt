@@ -1,5 +1,6 @@
 //Today i learn inheritance
 //it has two types 1. superclass,2. sub class
+// i edit this
 package main;
 
 public class SuperClass {
