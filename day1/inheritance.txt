@@ -1,0 +1,17 @@
+//Today i learn inheritance
+//it has two types 1. superclass,2. sub class
+package main;
+
+public class SuperClass {
+
+void sound() {
+	System.out.println("animal sound");
+}
+	public static void main(String[] args) {
+	SuperClass s1=new SuperClass();
+	s1.sound();
+
+	}
+
+}
+

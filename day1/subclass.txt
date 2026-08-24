@@ -1,0 +1,17 @@
+package main;
+
+public class SuperOfSuper extends SuperClass {
+	void cycle(){
+		System.out.println("accesing");
+	}
+	public static void main(String[] args) {
+		SuperOfSuper s1 =new SuperOfSuper();
+		s1.sound();
+		s1.cycle();
+
+
+
+
+	}
+
+}

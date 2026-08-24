@@ -1,0 +1,16 @@
+package main;
+
+public class SubClass extends SuperOfSuper {
+void disply() {
+	System.out.println("Displaying....");
+}
+	public static void main(String[] args) {
+		SubClass s1=new SubClass();
+		s1.disply();
+		s1.sound();
+		s1.cycle();
+	
+
+	}
+
+}
