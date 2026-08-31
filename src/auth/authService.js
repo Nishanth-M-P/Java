@@ -39,8 +39,10 @@ export const authService = {
     signupRequestCount++;
     isAuthPending = true;
 
-    console.log(`[AUTH] Signup request #${signupRequestCount} for: ${email}`);
-    console.log('[AUTH] Supabase HTTP signup request started...');
+    const requestId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).substring(2, 8);
+
+    console.log(`[AUTH] [ReqID:${requestId}] Signup invocation #${signupRequestCount} for: ${email}`);
+    console.log(`[AUTH] [ReqID:${requestId}] Supabase HTTP signup request started...`);
 
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -51,7 +53,7 @@ export const authService = {
         }
       });
 
-      console.log('[AUTH] Supabase HTTP signup request finished.');
+      console.log(`[AUTH] [ReqID:${requestId}] Supabase HTTP signup request finished.`);
 
       if (error) {
         return { success: false, data: null, error: normalizeAuthError(error) };
@@ -67,7 +69,7 @@ export const authService = {
         error: null
       };
     } catch (err) {
-      console.error('❌ [AUTH] Supabase signup exception:', err);
+      console.error(`❌ [AUTH] [ReqID:${requestId}] Supabase signup exception:`, err);
       return { success: false, data: null, error: normalizeAuthError(err) };
     } finally {
       isAuthPending = false;
@@ -95,8 +97,10 @@ export const authService = {
     signinRequestCount++;
     isAuthPending = true;
 
-    console.log(`[AUTH] Login request #${signinRequestCount} for: ${email}`);
-    console.log('[AUTH] Supabase HTTP signIn request started...');
+    const requestId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).substring(2, 8);
+
+    console.log(`[AUTH] [ReqID:${requestId}] Login invocation #${signinRequestCount} for: ${email}`);
+    console.log(`[AUTH] [ReqID:${requestId}] Supabase HTTP signIn request started...`);
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -104,7 +108,7 @@ export const authService = {
         password
       });
 
-      console.log('[AUTH] Supabase HTTP signIn request finished.');
+      console.log(`[AUTH] [ReqID:${requestId}] Supabase HTTP signIn request finished.`);
 
       if (error) {
         return { success: false, data: null, error: normalizeAuthError(error) };
@@ -119,7 +123,7 @@ export const authService = {
         error: null
       };
     } catch (err) {
-      console.error('❌ [AUTH] Supabase signIn exception:', err);
+      console.error(`❌ [AUTH] [ReqID:${requestId}] Supabase signIn exception:`, err);
       return { success: false, data: null, error: normalizeAuthError(err) };
     } finally {
       isAuthPending = false;

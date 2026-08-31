@@ -88,7 +88,8 @@ export function createSignupForm({ onSuccess, onError, onNavigateLogin }) {
   const togglePassBtn = container.querySelector('#toggle-signup-password');
   const linkLogin = container.querySelector('#link-goto-login');
 
-  let isSubmitting = false;
+  // Synchronous submission ref guard
+  let isSubmittingRef = false;
 
   togglePassBtn.addEventListener('click', () => {
     const isPass = passwordInput.type === 'password';
@@ -102,17 +103,17 @@ export function createSignupForm({ onSuccess, onError, onNavigateLogin }) {
     });
   }
 
-  // SINGLE SOURCE OF TRUTH: Form Submit Event with isSubmitting Guard
+  // SINGLE SOURCE OF TRUTH: Form Submit Event with Synchronous Ref Guard
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    // Prevent duplicate submission while request is in-flight
-    if (isSubmitting) {
-      console.warn('⚠️ [AUTH] Form submit ignored: Signup is already in progress.');
+    // Synchronous ref guard check
+    if (isSubmittingRef) {
+      console.warn('⚠️ [AUTH] Duplicate signup submission blocked synchronously by ref guard.');
       return;
     }
 
-    isSubmitting = true;
+    isSubmittingRef = true;
     alertEl.className = 'alert-banner hidden';
 
     const fullName = nameInput.value.trim();
@@ -122,18 +123,18 @@ export function createSignupForm({ onSuccess, onError, onNavigateLogin }) {
     if (!email || !password) {
       alertEl.className = 'alert-banner error';
       alertEl.textContent = 'Please fill in all required fields.';
-      isSubmitting = false;
+      isSubmittingRef = false;
       return;
     }
 
     if (password.length < 6) {
       alertEl.className = 'alert-banner error';
       alertEl.textContent = 'Password must be at least 6 characters long.';
-      isSubmitting = false;
+      isSubmittingRef = false;
       return;
     }
 
-    // Immediately disable button and show loading indicator
+    // Immediately disable button and show loading state
     submitBtn.disabled = true;
     spinner.classList.remove('hidden');
     btnText.textContent = 'Creating account...';
@@ -167,8 +168,8 @@ export function createSignupForm({ onSuccess, onError, onNavigateLogin }) {
       alertEl.className = 'alert-banner error';
       alertEl.textContent = 'An unexpected error occurred. Please try again.';
     } finally {
-      // Always reset submission state and enable button
-      isSubmitting = false;
+      // Always reset submission ref guard and re-enable button
+      isSubmittingRef = false;
       submitBtn.disabled = false;
       spinner.classList.add('hidden');
       btnText.textContent = 'Sign Up';
