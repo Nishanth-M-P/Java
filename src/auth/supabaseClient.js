@@ -1,6 +1,6 @@
 /**
- * Centralized Supabase Client Singleton with API Key Validation
- * Ensures all authentication requests carry the valid public/anon API key header.
+ * Centralized Supabase Client Singleton with API Key Validation & Explicit Global Headers
+ * Ensures all authentication, REST, and database requests carry the required `apikey` header.
  */
 import { AUTH_CONFIG } from './config.js';
 
@@ -22,20 +22,34 @@ export function getSupabaseClient() {
   // 2. Strict API Key & URL Validation
   if (!url || typeof url !== 'string' || url.trim() === '' || url === 'undefined') {
     throw new Error(
-      '[Supabase Configuration Error] SUPABASE_URL is missing or invalid. Check your environment variables (e.g. VITE_SUPABASE_URL or SUPABASE_URL).'
+      '[Supabase Configuration Error] SUPABASE_URL is missing or invalid. Check environment variable VITE_SUPABASE_URL.'
     );
   }
 
   if (!key || typeof key !== 'string' || key.trim() === '' || key === 'undefined') {
     throw new Error(
-      '[Supabase Configuration Error] SUPABASE_PUBLISHABLE_KEY / SUPABASE_ANON_KEY is missing or invalid. Check your environment variables (e.g. VITE_SUPABASE_ANON_KEY or SUPABASE_PUBLISHABLE_KEY).'
+      '[Supabase Configuration Error] VITE_SUPABASE_ANON_KEY / SUPABASE_PUBLISHABLE_KEY is missing or invalid. Check environment variable VITE_SUPABASE_ANON_KEY.'
     );
   }
 
-  console.log('✅ [AUTH] Initializing Supabase Client Singleton with valid URL and Public API Key.');
+  const cleanUrl = url.trim();
+  const cleanKey = key.trim();
 
-  // 3. Create Client Instance with verified public key
-  clientInstance = window.supabase.createClient(url.trim(), key.trim());
+  console.log('✅ [AUTH] Initializing Supabase Client Singleton with verified URL and API Key.');
+
+  // 3. Create Client Instance with explicit global apikey header to prevent missing apikey errors
+  clientInstance = window.supabase.createClient(cleanUrl, cleanKey, {
+    global: {
+      headers: {
+        'apikey': cleanKey
+      }
+    },
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true
+    }
+  });
 
   return clientInstance;
 }
