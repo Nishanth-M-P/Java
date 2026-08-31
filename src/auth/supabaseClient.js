@@ -1,49 +1,11 @@
 /**
- * Centralized Supabase Client Singleton with API Key Validation & Global Fetch Interceptor
- * Guarantees that 100% of outgoing requests targeting Supabase endpoints carry the required `apikey` header.
+ * Centralized Supabase Client Singleton
+ * Initialized once with valid URL and Public/Anon API key.
+ * Uses standard native fetch without custom overrides.
  */
 import { AUTH_CONFIG } from './config.js';
 
 let clientInstance = null;
-let isInterceptorAttached = false;
-
-// Attach a safe global fetch interceptor to guarantee apikey injection on all supabase.co calls
-function attachFetchInterceptor(publicKey) {
-  if (isInterceptorAttached || typeof window === 'undefined' || !window.fetch) return;
-  isInterceptorAttached = true;
-
-  const originalFetch = window.fetch;
-  window.fetch = function (resource, options = {}) {
-    const urlString = typeof resource === 'string' ? resource : (resource?.url || '');
-
-    if (urlString && urlString.includes('supabase.co')) {
-      options = options || {};
-      let headersObj = {};
-
-      if (options.headers instanceof Headers) {
-        options.headers.forEach((val, key) => { headersObj[key] = val; });
-      } else if (Array.isArray(options.headers)) {
-        options.headers.forEach(([key, val]) => { headersObj[key] = val; });
-      } else if (options.headers && typeof options.headers === 'object') {
-        headersObj = { ...options.headers };
-      }
-
-      // Inject apikey header if missing
-      if (!headersObj['apikey'] && !headersObj['ApiKey'] && !headersObj['APIKEY']) {
-        headersObj['apikey'] = publicKey;
-      }
-
-      // Inject default Authorization header if missing
-      if (!headersObj['Authorization'] && !headersObj['authorization']) {
-        headersObj['Authorization'] = `Bearer ${publicKey}`;
-      }
-
-      options.headers = headersObj;
-    }
-
-    return originalFetch.call(this, resource, options);
-  };
-}
 
 export function getSupabaseClient() {
   if (clientInstance) return clientInstance;
@@ -74,19 +36,10 @@ export function getSupabaseClient() {
   const cleanUrl = url.trim();
   const cleanKey = key.trim();
 
-  // 3. Attach Global Fetch Interceptor for 100% request coverage
-  attachFetchInterceptor(cleanKey);
+  console.log('✅ [AUTH] Initializing Supabase Client Singleton.');
 
-  console.log('✅ [AUTH] Initializing Supabase Client Singleton with global apikey fetch interceptor.');
-
-  // 4. Create Client Instance with explicit global headers options
+  // 3. Create Client Instance
   clientInstance = window.supabase.createClient(cleanUrl, cleanKey, {
-    global: {
-      headers: {
-        'apikey': cleanKey,
-        'Authorization': `Bearer ${cleanKey}`
-      }
-    },
     auth: {
       persistSession: true,
       autoRefreshToken: true,

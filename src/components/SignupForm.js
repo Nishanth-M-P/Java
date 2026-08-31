@@ -1,6 +1,6 @@
 /**
  * Sign Up Form Component
- * Connects UI form inputs to authService.signUp() with single submit handling & 429 rate limit cooldown.
+ * Connects UI form inputs to authService.signUp() with strict single-submission guard & loading state.
  */
 
 import { authService, AUTH_ERROR_CODES } from '../auth/index.js';
@@ -76,7 +76,7 @@ export function createSignupForm({ onSuccess, onError, onNavigateLogin }) {
     </div>
   `;
 
-  // Attach event listeners
+  // Element references
   const form = container.querySelector('#signup-form');
   const alertEl = container.querySelector('#signup-alert');
   const nameInput = container.querySelector('#signup-name');
@@ -87,6 +87,8 @@ export function createSignupForm({ onSuccess, onError, onNavigateLogin }) {
   const btnText = container.querySelector('#signup-btn-text');
   const togglePassBtn = container.querySelector('#toggle-signup-password');
   const linkLogin = container.querySelector('#link-goto-login');
+
+  let isSubmitting = false;
 
   togglePassBtn.addEventListener('click', () => {
     const isPass = passwordInput.type === 'password';
@@ -100,29 +102,17 @@ export function createSignupForm({ onSuccess, onError, onNavigateLogin }) {
     });
   }
 
-  // Rate limit cooldown helper
-  function startCooldownTimer(seconds) {
-    let remaining = seconds;
-    submitBtn.disabled = true;
-    btnText.textContent = `Please wait (${remaining}s)`;
-
-    const interval = setInterval(() => {
-      remaining--;
-      if (remaining > 0) {
-        btnText.textContent = `Please wait (${remaining}s)`;
-      } else {
-        clearInterval(interval);
-        submitBtn.disabled = false;
-        btnText.textContent = 'Sign Up';
-      }
-    }, 1000);
-  }
-
-  // SINGLE SOURCE OF TRUTH: Form Submit Event
+  // SINGLE SOURCE OF TRUTH: Form Submit Event with isSubmitting Guard
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    console.log('📝 [AUTH] Signup form submitted');
 
+    // Prevent duplicate submission while request is in-flight
+    if (isSubmitting) {
+      console.warn('⚠️ [AUTH] Form submit ignored: Signup is already in progress.');
+      return;
+    }
+
+    isSubmitting = true;
     alertEl.className = 'alert-banner hidden';
 
     const fullName = nameInput.value.trim();
@@ -132,18 +122,21 @@ export function createSignupForm({ onSuccess, onError, onNavigateLogin }) {
     if (!email || !password) {
       alertEl.className = 'alert-banner error';
       alertEl.textContent = 'Please fill in all required fields.';
+      isSubmitting = false;
       return;
     }
 
     if (password.length < 6) {
       alertEl.className = 'alert-banner error';
       alertEl.textContent = 'Password must be at least 6 characters long.';
+      isSubmitting = false;
       return;
     }
 
-    // Immediately disable button
+    // Immediately disable button and show loading indicator
     submitBtn.disabled = true;
     spinner.classList.remove('hidden');
+    btnText.textContent = 'Creating account...';
     btnText.style.opacity = '0.7';
 
     try {
@@ -160,19 +153,25 @@ export function createSignupForm({ onSuccess, onError, onNavigateLogin }) {
         if (onSuccess) onSuccess(result.data);
       } else {
         alertEl.className = 'alert-banner error';
-        alertEl.textContent = result.error.message;
 
         if (result.error.code === AUTH_ERROR_CODES.RATE_LIMIT_EXCEEDED) {
-          startCooldownTimer(10); // 10 second cooldown
+          alertEl.textContent = 'Too many signup attempts. Please wait a few minutes and try again.';
+        } else {
+          alertEl.textContent = result.error.message;
         }
 
         if (onError) onError(result.error);
       }
+    } catch (err) {
+      console.error('Signup Form Exception:', err);
+      alertEl.className = 'alert-banner error';
+      alertEl.textContent = 'An unexpected error occurred. Please try again.';
     } finally {
-      if (!btnText.textContent.includes('Please wait')) {
-        submitBtn.disabled = false;
-      }
+      // Always reset submission state and enable button
+      isSubmitting = false;
+      submitBtn.disabled = false;
       spinner.classList.add('hidden');
+      btnText.textContent = 'Sign Up';
       btnText.style.opacity = '1';
     }
   });

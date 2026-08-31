@@ -1,6 +1,6 @@
 /**
  * Login Form Component
- * Connects UI form inputs to authService.signIn() with single submit handling & 429 rate limit cooldown.
+ * Connects UI form inputs to authService.signIn() with strict single-submission guard & loading state.
  */
 
 import { authService, AUTH_ERROR_CODES } from '../auth/index.js';
@@ -65,7 +65,7 @@ export function createLoginForm({ onSuccess, onError, onNavigateForgotPassword, 
     </div>
   `;
 
-  // Attach event listeners
+  // Element references
   const form = container.querySelector('#login-form');
   const alertEl = container.querySelector('#form-alert');
   const emailInput = container.querySelector('#login-email');
@@ -77,6 +77,8 @@ export function createLoginForm({ onSuccess, onError, onNavigateForgotPassword, 
 
   const linkForgot = container.querySelector('#link-forgot-password');
   const linkSignup = container.querySelector('#link-goto-signup');
+
+  let isSubmitting = false;
 
   togglePassBtn.addEventListener('click', () => {
     const isPass = passwordInput.type === 'password';
@@ -97,29 +99,16 @@ export function createLoginForm({ onSuccess, onError, onNavigateForgotPassword, 
     });
   }
 
-  // Rate limit cooldown helper
-  function startCooldownTimer(seconds) {
-    let remaining = seconds;
-    submitBtn.disabled = true;
-    btnText.textContent = `Please wait (${remaining}s)`;
-
-    const interval = setInterval(() => {
-      remaining--;
-      if (remaining > 0) {
-        btnText.textContent = `Please wait (${remaining}s)`;
-      } else {
-        clearInterval(interval);
-        submitBtn.disabled = false;
-        btnText.textContent = 'Sign In';
-      }
-    }, 1000);
-  }
-
-  // SINGLE SOURCE OF TRUTH: Form Submit Event
+  // SINGLE SOURCE OF TRUTH: Form Submit Event with isSubmitting Guard
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    console.log('📝 [AUTH] Login form submitted');
 
+    if (isSubmitting) {
+      console.warn('⚠️ [AUTH] Form submit ignored: Login is already in progress.');
+      return;
+    }
+
+    isSubmitting = true;
     alertEl.className = 'alert-banner hidden';
 
     const email = emailInput.value.trim();
@@ -128,12 +117,14 @@ export function createLoginForm({ onSuccess, onError, onNavigateForgotPassword, 
     if (!email || !password) {
       alertEl.className = 'alert-banner error';
       alertEl.textContent = 'Please fill in both email and password.';
+      isSubmitting = false;
       return;
     }
 
-    // Immediately disable button to prevent double-submit
+    // Disable button & show loading state
     submitBtn.disabled = true;
     spinner.classList.remove('hidden');
+    btnText.textContent = 'Signing in...';
     btnText.style.opacity = '0.7';
 
     try {
@@ -143,20 +134,24 @@ export function createLoginForm({ onSuccess, onError, onNavigateForgotPassword, 
         if (onSuccess) onSuccess(result.data);
       } else {
         alertEl.className = 'alert-banner error';
-        alertEl.textContent = result.error.message;
 
         if (result.error.code === AUTH_ERROR_CODES.RATE_LIMIT_EXCEEDED) {
-          startCooldownTimer(10); // 10 second cooldown
+          alertEl.textContent = 'Too many login attempts. Please wait a few minutes and try again.';
+        } else {
+          alertEl.textContent = result.error.message;
         }
 
         if (onError) onError(result.error);
       }
+    } catch (err) {
+      console.error('Login Form Exception:', err);
+      alertEl.className = 'alert-banner error';
+      alertEl.textContent = 'An unexpected error occurred. Please try again.';
     } finally {
-      // Re-enable button if not in rate limit cooldown
-      if (!btnText.textContent.includes('Please wait')) {
-        submitBtn.disabled = false;
-      }
+      isSubmitting = false;
+      submitBtn.disabled = false;
       spinner.classList.add('hidden');
+      btnText.textContent = 'Sign In';
       btnText.style.opacity = '1';
     }
   });
