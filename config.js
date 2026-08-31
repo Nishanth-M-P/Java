@@ -1,9 +1,6 @@
-// Supabase Configuration
-// Safe for client-side usage (Publishable / Public key)
-const SUPABASE_URL = 'https://mfczperkvphqrxnsmkbt.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_crgswh2kVG1E2ZRh329Kfw_aYVW5i-v';
+import { AUTH_CONFIG } from './src/auth/config.js';
 
 window.SUPABASE_CONFIG = {
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
+  SUPABASE_URL: AUTH_CONFIG.SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY: AUTH_CONFIG.SUPABASE_PUBLISHABLE_KEY
 };
